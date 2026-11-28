@@ -1,0 +1,6 @@
+{
+  "name": "Universal Virtual Mouse",
+  "description": "Configurable offline-first virtual cursor system for Android using AccessibilityService, floating overlays, movement stabilization, and modular input adapters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

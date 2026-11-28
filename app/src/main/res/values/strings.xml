@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Virtual Mouse</string>
+    <string name="accessibility_service_description">Simulates cursor tap, double-tap, long-press, drag-and-drop, scrolling, and system navigation gestures (Back, Home, Recents) for Universal Virtual Mouse.</string>
+    <string name="notification_channel_name">Virtual Cursor Pipeline</string>
+    <string name="notification_channel_description">Keeps the floating virtual cursor and active input pipeline responsive while controlling other apps.</string>
+    <string name="notification_title_active">Virtual Mouse Active</string>
+    <string name="notification_title_paused">Virtual Mouse Paused</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_emergency_stop">Emergency Stop</string>
+</resources>

@@ -75,10 +75,10 @@ Input Sources (Trackpad Tester / Future Hand Tracking / Future Network API / Eye
 ### Local Build
 ```bash
 # Run unit & Robolectric tests
-gradle :app:testDebugUnitTest
+./gradlew :app:testDebugUnitTest
 
 # Build Debug APK
-gradle :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 Output APK: `app/build/outputs/apk/debug/app-debug.apk`
 

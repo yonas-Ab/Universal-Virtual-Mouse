@@ -27,8 +27,25 @@ jobs:
       - name: Ensure Gradle wrapper is executable
         run: chmod +x gradlew || true
 
+      - name: Generate ephemeral debug keystore if missing
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Run unit and Robolectric tests
         run: gradle :app:testDebugUnitTest --no-daemon
+
+      - name: Run Android Lint
+        run: gradle :app:lintDebug --no-daemon
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --no-daemon
@@ -39,21 +56,28 @@ jobs:
           name: universal-virtual-mouse-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Build Unsigned Release APK (or signed if secrets provided)
+      - name: Build Release APK (signed if secrets provided, else release compile check)
         env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           KEYSTORE_PATH: ${{ secrets.KEYSTORE_PATH }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_PATH" ]; then
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > my-upload-key.jks
+            export KEYSTORE_PATH="${GITHUB_WORKSPACE}/my-upload-key.jks"
             gradle :app:assembleRelease --no-daemon
+            echo "RELEASE_APK_BUILT=true" >> "$GITHUB_ENV"
+          elif [ -n "$KEYSTORE_PATH" ] && [ -f "$KEYSTORE_PATH" ]; then
+            gradle :app:assembleRelease --no-daemon
+            echo "RELEASE_APK_BUILT=true" >> "$GITHUB_ENV"
           else
-            echo "No release keystore secret configured; assembling unsigned release bundle/APK check via compileReleaseSources."
+            echo "No release keystore secret configured; running release Kotlin compilation check."
             gradle :app:compileReleaseKotlin --no-daemon
           fi
 
       - name: Upload Release APK artifact (if built)
-        if: env.KEYSTORE_PATH != ''
+        if: env.RELEASE_APK_BUILT == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: universal-virtual-mouse-release-apk

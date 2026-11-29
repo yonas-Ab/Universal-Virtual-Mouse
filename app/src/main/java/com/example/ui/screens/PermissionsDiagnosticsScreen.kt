@@ -90,12 +90,22 @@ fun PermissionsDiagnosticsScreen(
 
           PermissionRow(
             title = "2. Accessibility Service",
-            explanation = "Required to dispatch tap, double-tap, long-press, drag, scroll, Back, Home, and Recents gestures. Never reads passwords or scrapes app text.",
+            explanation = "Required to dispatch tap, double-tap, long-press, drag, scroll, Back, Home, and Recents gestures. Never reads passwords or scrapes app text.\n\nTip for Android 13+ APK installs: if the toggle is greyed out as 'Restricted setting', tap 'Open App Info' below → ⋮ (top right) → 'Allow restricted settings'.",
             granted = diag.accessibilityEnabled,
             buttonLabel = if (diag.accessibilityEnabled) "Settings" else "Enable Service",
             testTag = "perm_accessibility_button",
             onClick = {
               context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            secondaryButtonLabel = if (!diag.accessibilityEnabled) "Open App Info" else null,
+            secondaryTestTag = "perm_app_info_button",
+            onSecondaryClick = {
+              val intent =
+                Intent(
+                  Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                  Uri.parse("package:${context.packageName}"),
+                )
+              context.startActivity(intent)
             },
           )
 
@@ -193,6 +203,9 @@ private fun PermissionRow(
   buttonLabel: String,
   testTag: String,
   onClick: () -> Unit,
+  secondaryButtonLabel: String? = null,
+  secondaryTestTag: String? = null,
+  onSecondaryClick: (() -> Unit)? = null,
 ) {
   Column(modifier = Modifier.fillMaxWidth()) {
     Row(
@@ -214,6 +227,19 @@ private fun PermissionRow(
       modifier = Modifier.fillMaxWidth().height(48.dp).testTag(testTag),
     ) {
       Text(buttonLabel)
+    }
+    if (secondaryButtonLabel != null && onSecondaryClick != null) {
+      Spacer(modifier = Modifier.height(6.dp))
+      OutlinedButton(
+        onClick = onSecondaryClick,
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .let { if (secondaryTestTag != null) it.testTag(secondaryTestTag) else it },
+      ) {
+        Text(secondaryButtonLabel)
+      }
     }
   }
 }

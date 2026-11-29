@@ -87,7 +87,7 @@ fun CalibrationScreen(
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-      modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+      modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("calibration_lazy_column"),
       contentPadding = PaddingValues(16.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

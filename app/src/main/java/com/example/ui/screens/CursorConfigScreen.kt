@@ -69,7 +69,7 @@ fun CursorConfigScreen(
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-      modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+      modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("cursor_lazy_column"),
       contentPadding = PaddingValues(16.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

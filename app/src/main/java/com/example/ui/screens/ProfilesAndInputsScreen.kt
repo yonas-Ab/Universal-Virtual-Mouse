@@ -80,7 +80,7 @@ fun ProfilesAndInputsScreen(
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
-      modifier = Modifier.widthIn(max = 720.dp).fillMaxSize(),
+      modifier = Modifier.widthIn(max = 720.dp).fillMaxSize().testTag("profiles_lazy_column"),
       contentPadding = PaddingValues(16.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {

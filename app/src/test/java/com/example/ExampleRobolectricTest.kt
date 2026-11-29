@@ -2,9 +2,11 @@ package com.example
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,23 +32,42 @@ class ExampleRobolectricTest {
   @Test
   fun `dashboard renders and navigation tabs switch screens`() {
     composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("dashboard_lazy_column")
+      .performScrollToNode(hasTestTag("dashboard_start_stop_button"))
     composeTestRule.onNodeWithTag("dashboard_start_stop_button").assertIsDisplayed()
+
+    composeTestRule
+      .onNodeWithTag("dashboard_lazy_column")
+      .performScrollToNode(hasTestTag("dashboard_emergency_stop_button"))
     composeTestRule.onNodeWithTag("dashboard_emergency_stop_button").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("nav_$ROUTE_CURSOR").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("cursor_lazy_column")
+      .performScrollToNode(hasTestTag("cursor_size_slider"))
     composeTestRule.onNodeWithTag("cursor_size_slider").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("nav_$ROUTE_CALIBRATION").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("calibration_lazy_column")
+      .performScrollToNode(hasTestTag("calibration_trackpad_surface"))
     composeTestRule.onNodeWithTag("calibration_trackpad_surface").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("nav_$ROUTE_PROFILES").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("profiles_lazy_column")
+      .performScrollToNode(hasTestTag("create_profile_button"))
     composeTestRule.onNodeWithTag("create_profile_button").assertIsDisplayed()
 
     composeTestRule.onNodeWithTag("nav_$ROUTE_PERMISSIONS").performClick()
     composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("permissions_lazy_column")
+      .performScrollToNode(hasTestTag("perm_overlay_button"))
     composeTestRule.onNodeWithTag("perm_overlay_button").assertIsDisplayed()
   }
 }

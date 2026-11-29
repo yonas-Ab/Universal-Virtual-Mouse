@@ -56,6 +56,13 @@ class ExampleRobolectricTest {
       .performScrollToNode(hasTestTag("calibration_trackpad_surface"))
     composeTestRule.onNodeWithTag("calibration_trackpad_surface").assertIsDisplayed()
 
+    composeTestRule.onNodeWithTag("nav_$ROUTE_EXTERNAL").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("external_lazy_column")
+      .performScrollToNode(hasTestTag("external_server_toggle_button"))
+    composeTestRule.onNodeWithTag("external_server_toggle_button").assertIsDisplayed()
+
     composeTestRule.onNodeWithTag("nav_$ROUTE_PROFILES").performClick()
     composeTestRule.waitForIdle()
     composeTestRule

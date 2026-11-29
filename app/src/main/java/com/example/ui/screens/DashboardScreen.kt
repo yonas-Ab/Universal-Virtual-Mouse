@@ -149,6 +149,12 @@ fun DashboardScreen(
                 label = if (diag.accessibilityEnabled) "ACCESSIBILITY OK" else "ACCESSIBILITY OFF",
                 color = if (diag.accessibilityEnabled) EmeraldActive else AmberWarning,
               )
+              if (uiState.networkState.isRunning) {
+                StatusPill(
+                  label = "API :${uiState.networkState.httpWsPort} (${uiState.networkState.activeClients.size})",
+                  color = ElectricCyan,
+                )
+              }
             }
           }
         }
@@ -336,7 +342,7 @@ fun DashboardScreen(
           )
           Spacer(modifier = Modifier.height(10.dp))
           PhaseRow("Phase 1: Core Virtual Cursor, Accessibility, Profiles & Stabilization", true)
-          PhaseRow("Phase 2: Local HTTP / WebSocket / UDP External Control API", false)
+          PhaseRow("Phase 2: Local HTTP / WebSocket / UDP External Control API", true)
           PhaseRow("Phases 3–4: CameraX Floating Window & Hand-Tracking Model", false)
           PhaseRow("Phases 5–7: SAF Model Manager, Checksums & T606 Benchmarking", false)
         }

@@ -14,6 +14,9 @@ import com.example.core.model.CursorProfile
 import com.example.core.model.CursorStyle
 import com.example.core.model.StabilizationConfig
 import com.example.core.model.StabilizationPreset
+import com.example.core.network.NetworkBindMode
+import com.example.core.network.NetworkServerConfig
+import java.security.SecureRandom
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -29,6 +32,7 @@ data class PersistedSettings(
   val activeProfileId: String = "balanced_default",
   val lowMemoryMode: Boolean = false,
   val watchdogTimeoutMs: Long = 0L,
+  val networkConfig: NetworkServerConfig = NetworkServerConfig(),
 )
 
 class SettingsRepository(private val context: Context) {
@@ -41,6 +45,7 @@ class SettingsRepository(private val context: Context) {
     val CUSTOM_PROFILES_JSON = stringPreferencesKey("custom_profiles_json")
     val LOW_MEMORY_MODE = booleanPreferencesKey("low_memory_mode")
     val WATCHDOG_TIMEOUT_MS = longPreferencesKey("watchdog_timeout_ms")
+    val NETWORK_CONFIG_JSON = stringPreferencesKey("network_config_json")
   }
 
   val settingsFlow: Flow<PersistedSettings> =
@@ -49,6 +54,7 @@ class SettingsRepository(private val context: Context) {
       val stabilization = prefs[Keys.STABILIZATION_JSON]?.let(::decodeStabilization) ?: StabilizationConfig()
       val mapping = prefs[Keys.MAPPING_JSON]?.let(::decodeMapping) ?: CoordinateMappingConfig()
       val customProfiles = prefs[Keys.CUSTOM_PROFILES_JSON]?.let(::decodeProfiles) ?: emptyList()
+      val netConfig = prefs[Keys.NETWORK_CONFIG_JSON]?.let(::decodeNetworkConfig) ?: NetworkServerConfig()
       PersistedSettings(
         appearance = appearance,
         stabilization = stabilization,
@@ -57,8 +63,34 @@ class SettingsRepository(private val context: Context) {
         activeProfileId = prefs[Keys.ACTIVE_PROFILE_ID] ?: "balanced_default",
         lowMemoryMode = prefs[Keys.LOW_MEMORY_MODE] ?: false,
         watchdogTimeoutMs = prefs[Keys.WATCHDOG_TIMEOUT_MS] ?: 0L,
+        networkConfig = netConfig,
       )
     }
+
+  suspend fun ensureAuthTokenInitialized() {
+    context.virtualMouseDataStore.edit { prefs ->
+      val existing = prefs[Keys.NETWORK_CONFIG_JSON]?.let(::decodeNetworkConfig) ?: NetworkServerConfig()
+      if (existing.authToken.isBlank()) {
+        val withToken = existing.copy(authToken = generateSecureToken())
+        prefs[Keys.NETWORK_CONFIG_JSON] = encodeNetworkConfig(withToken).toString()
+      }
+    }
+  }
+
+  suspend fun saveNetworkConfig(config: NetworkServerConfig) {
+    context.virtualMouseDataStore.edit { prefs ->
+      prefs[Keys.NETWORK_CONFIG_JSON] = encodeNetworkConfig(config).toString()
+    }
+  }
+
+  suspend fun regenerateAuthToken(): String {
+    val newToken = generateSecureToken()
+    context.virtualMouseDataStore.edit { prefs ->
+      val existing = prefs[Keys.NETWORK_CONFIG_JSON]?.let(::decodeNetworkConfig) ?: NetworkServerConfig()
+      prefs[Keys.NETWORK_CONFIG_JSON] = encodeNetworkConfig(existing.copy(authToken = newToken)).toString()
+    }
+    return newToken
+  }
 
   suspend fun saveAppearance(config: CursorAppearanceConfig) {
     context.virtualMouseDataStore.edit { prefs ->
@@ -262,6 +294,42 @@ class SettingsRepository(private val context: Context) {
         boundaryMarginPx = o.optDouble("boundaryMarginPx", 6.0).toFloat(),
       )
     }.getOrDefault(CoordinateMappingConfig())
+
+  private fun encodeNetworkConfig(n: NetworkServerConfig): JSONObject =
+    JSONObject().apply {
+      put("httpWsPort", n.httpWsPort)
+      put("udpEnabled", n.udpEnabled)
+      put("udpPort", n.udpPort)
+      put("bindMode", n.bindMode.name)
+      put("authToken", n.authToken)
+      put("allowedIpsCsv", n.allowedIpsCsv)
+      put("rateLimitPerSec", n.rateLimitPerSec)
+      put("autoStartWithEngine", n.autoStartWithEngine)
+    }
+
+  private fun decodeNetworkConfig(raw: String): NetworkServerConfig =
+    runCatching {
+      val o = JSONObject(raw)
+      NetworkServerConfig(
+        httpWsPort = o.optInt("httpWsPort", 8765).coerceIn(1024, 65535),
+        udpEnabled = o.optBoolean("udpEnabled", false),
+        udpPort = o.optInt("udpPort", 8766).coerceIn(1024, 65535),
+        bindMode = runCatching { NetworkBindMode.valueOf(o.optString("bindMode", "LOCALHOST_ONLY")) }
+          .getOrDefault(NetworkBindMode.LOCALHOST_ONLY),
+        authToken = o.optString("authToken", ""),
+        allowedIpsCsv = o.optString("allowedIpsCsv", ""),
+        rateLimitPerSec = o.optInt("rateLimitPerSec", 120).coerceIn(10, 500),
+        autoStartWithEngine = o.optBoolean("autoStartWithEngine", false),
+      )
+    }.getOrDefault(NetworkServerConfig())
+
+  private fun generateSecureToken(): String {
+    val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+    val rng = SecureRandom()
+    return buildString(32) {
+      repeat(32) { append(alphabet[rng.nextInt(alphabet.length)]) }
+    }
+  }
 
   private fun encodeProfiles(profiles: List<CursorProfile>): JSONArray =
     JSONArray().apply {

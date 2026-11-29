@@ -8,6 +8,7 @@ import com.example.VirtualMouseApp
 import com.example.core.accessibility.AccessibilityBridge
 import com.example.core.model.CoordinateMappingConfig
 import com.example.core.model.CursorAppearanceConfig
+import com.example.core.model.CursorEngineState
 import com.example.core.model.CursorProfile
 import com.example.core.model.DiagnosticsSnapshot
 import com.example.core.model.GlobalSystemAction
@@ -15,6 +16,9 @@ import com.example.core.model.InputSourceStatus
 import com.example.core.model.ScrollDirection
 import com.example.core.model.StabilizationConfig
 import com.example.core.model.StabilizationPreset
+import com.example.core.network.ExternalNetworkAdapter
+import com.example.core.network.NetworkServerConfig
+import com.example.core.network.NetworkServerState
 import com.example.core.settings.PersistedSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -22,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -32,6 +37,7 @@ data class MainUiState(
   val diagnostics: DiagnosticsSnapshot = DiagnosticsSnapshot(),
   val inputSources: List<InputSourceStatus> = emptyList(),
   val activeInputSourceId: String = "trackpad_local",
+  val networkState: NetworkServerState = NetworkServerState(),
   val statusBannerMessage: String? = null,
 )
 
@@ -42,11 +48,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   private val inputManager = container.inputManager
   private val trackpad = container.trackpadAdapter
   private val diagnosticsMonitor = container.diagnosticsMonitor
+  private val embeddedServer = container.embeddedControlServer
 
   private val diagnosticsFlow = MutableStateFlow(DiagnosticsSnapshot())
   private val bannerFlow = MutableStateFlow<String?>(null)
 
-  val uiState: StateFlow<MainUiState> =
+  private val coreFlow =
     combine(
       settingsRepo.settingsFlow,
       diagnosticsFlow,
@@ -61,6 +68,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         activeInputSourceId = activeId,
         statusBannerMessage = banner,
       )
+    }
+
+  val uiState: StateFlow<MainUiState> =
+    combine(coreFlow, embeddedServer.state) { base, netState ->
+      base.copy(networkState = netState)
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.WhileSubscribed(5_000L),
@@ -89,6 +101,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val started = cursorEngine.start()
     if (!started) {
       bannerFlow.value = "Grant 'Display over other apps' permission to show the floating cursor."
+    } else if (uiState.value.settings.networkConfig.autoStartWithEngine && !uiState.value.networkState.isRunning) {
+      startNetworkServer()
     }
     refreshDiagnostics()
   }
@@ -174,10 +188,68 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun selectInputSource(sourceId: String) {
-    val selected = inputManager.selectAdapter(sourceId, autoStart = false)
+    val autoStart = uiState.value.diagnostics.engineState == CursorEngineState.ACTIVE
+    val selected = inputManager.selectAdapter(sourceId, autoStart = autoStart)
     if (!selected) {
       bannerFlow.value = "That adapter is scheduled for a future phase."
     }
+  }
+
+  // Phase 2: External Network Control API management
+  fun startNetworkServer() {
+    viewModelScope.launch {
+      settingsRepo.ensureAuthTokenInitialized()
+      val config = settingsRepo.settingsFlow.first().networkConfig
+      val ok = withContext(Dispatchers.IO) { embeddedServer.start(config) }
+      if (!ok) {
+        bannerFlow.value = embeddedServer.state.value.lastError ?: "Failed to start network server"
+      } else {
+        bannerFlow.value = "External API listening on ${config.bindMode.hostAddress}:${embeddedServer.state.value.httpWsPort}"
+      }
+    }
+  }
+
+  fun stopNetworkServer() {
+    viewModelScope.launch(Dispatchers.IO) {
+      embeddedServer.stop()
+    }
+    bannerFlow.value = "External control server stopped"
+  }
+
+  fun updateNetworkConfig(transform: (NetworkServerConfig) -> NetworkServerConfig) {
+    val updated = transform(uiState.value.settings.networkConfig)
+    viewModelScope.launch {
+      settingsRepo.saveNetworkConfig(updated)
+      embeddedServer.updateConfig(updated)
+    }
+  }
+
+  fun regenerateAuthToken() {
+    viewModelScope.launch {
+      val newToken = settingsRepo.regenerateAuthToken()
+      val updatedConfig = uiState.value.settings.networkConfig.copy(authToken = newToken)
+      embeddedServer.updateConfig(updatedConfig)
+      bannerFlow.value = "Authentication token regenerated"
+    }
+  }
+
+  fun disconnectNetworkClient(clientId: String) {
+    viewModelScope.launch(Dispatchers.IO) {
+      embeddedServer.disconnectClient(clientId)
+    }
+  }
+
+  fun disconnectAllNetworkClients() {
+    viewModelScope.launch(Dispatchers.IO) {
+      embeddedServer.disconnectAllClients()
+    }
+    bannerFlow.value = "All connected API clients disconnected"
+  }
+
+  fun activateExternalInputSource() {
+    val autoStart = uiState.value.diagnostics.engineState == CursorEngineState.ACTIVE
+    inputManager.selectAdapter(ExternalNetworkAdapter.ID, autoStart = autoStart)
+    bannerFlow.value = "Active input switched to External Network Control"
   }
 
   fun exportSettingsToUri(uri: Uri) {

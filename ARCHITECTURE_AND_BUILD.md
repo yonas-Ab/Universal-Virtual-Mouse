@@ -90,9 +90,23 @@ The workflow at `.github/workflows/android-ci.yml` automatically:
 
 ---
 
-## 6. Phase Roadmap Status
+## 6. Phase 2: External Network Control API (Implemented)
+
+- **Zero-Bloat Server**: Pure-Kotlin `ServerSocket` (HTTP/1.1 + RFC 6455 WebSocket) and optional `DatagramSocket` (UDP) avoiding ~5–10 MB of Ktor/Netty overhead for 4 GB Android 13 Go devices.
+- **Security**:
+  - Defaults to `127.0.0.1:8765` (Localhost Only). Binding `0.0.0.0` (LAN / VPN) requires confirming an explicit warning dialog.
+  - Constant-time Bearer token check (`Authorization: Bearer <token>`, `X-Auth-Token`, `?token=`, or `"token"` JSON field for UDP), optional IP allowlist, and sliding-window rate limiter.
+  - Disconnecting all WebSocket clients or watchdog stall automatically cancels active drags.
+- **Endpoints & Protocol v1**:
+  - `GET /api/v1/status` — returns cursor XY, engine state, screen bounds, and permission flags
+  - `GET /api/v1/protocol` — returns protocol capability summary
+  - `POST /api/v1/command` & `WS /ws` & `UDP :<udpPort>` — versioned JSON (`"version": 1`) supporting `cursor.move` (`normalized`, `screen_pixels`, `custom_source_coordinates`), `cursor.move_delta`, `cursor.click`, `cursor.double_click`, `cursor.long_click`, `cursor.drag`, `cursor.scroll`, `system.back`, `system.home`, `system.recents`, `cursor.pause`, `cursor.resume`, and `cursor.emergency_stop`.
+
+---
+
+## 7. Phase Roadmap Status
 
 - **Phase 1 (Implemented & Testable)**: Floating cursor overlay, `AccessibilityService` click/double-click/long-click/drag/scroll/Back/Home/Recents, One Euro + dead-zone stabilization, coordinate processor, profiles & SAF JSON export/import, built-in trackpad & command tester, permissions/diagnostics, and emergency stop.
-- **Phase 2 (Next)**: Embedded lightweight HTTP + WebSocket + UDP control server with token auth, LAN warning, and watchdog.
-- **Phases 3–4**: CameraX floating resizable/minimizable window + on-device hand tracking model interface & gesture profiles.
-- **Phases 5–7**: Extended multi-point calibration, SAF persistent model manager with checksum verification, and on-device T606 profiling.
+- **Phase 2 (Implemented & Testable)**: Embedded HTTP + WebSocket + UDP control server (`ExternalControlScreen`), token auth, IP allowlist, rate limiter, LAN warning, and watchdog integration.
+- **Phases 3–4 (Planned)**: CameraX floating resizable/minimizable window + on-device hand tracking model interface & gesture profiles.
+- **Phases 5–7 (Planned)**: Extended multi-point calibration, SAF persistent model manager with checksum verification, and on-device T606 profiling.

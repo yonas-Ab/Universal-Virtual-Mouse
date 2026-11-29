@@ -7,22 +7,22 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Mouse
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.ViewModule
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -52,6 +53,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.screens.CalibrationScreen
 import com.example.ui.screens.CursorConfigScreen
 import com.example.ui.screens.DashboardScreen
+import com.example.ui.screens.ExternalControlScreen
 import com.example.ui.screens.PermissionsDiagnosticsScreen
 import com.example.ui.screens.ProfilesAndInputsScreen
 import com.example.ui.theme.ObsidianBg
@@ -61,6 +63,7 @@ import com.example.ui.theme.VirtualMouseTheme
 const val ROUTE_DASHBOARD = "dashboard"
 const val ROUTE_CURSOR = "cursor"
 const val ROUTE_CALIBRATION = "calibration"
+const val ROUTE_EXTERNAL = "external"
 const val ROUTE_PROFILES = "profiles"
 const val ROUTE_PERMISSIONS = "permissions"
 
@@ -73,9 +76,10 @@ private data class NavTab(
 
 private val PrimaryTabs =
   listOf(
-    NavTab(ROUTE_DASHBOARD, "Dashboard", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
+    NavTab(ROUTE_DASHBOARD, "Home", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
     NavTab(ROUTE_CURSOR, "Cursor", Icons.Filled.Mouse, Icons.Outlined.Mouse),
     NavTab(ROUTE_CALIBRATION, "Calibrate", Icons.Filled.Tune, Icons.Outlined.Tune),
+    NavTab(ROUTE_EXTERNAL, "API", Icons.Filled.Hub, Icons.Outlined.Hub),
     NavTab(ROUTE_PROFILES, "Profiles", Icons.Filled.ViewModule, Icons.Outlined.ViewModule),
     NavTab(ROUTE_PERMISSIONS, "System", Icons.Filled.Security, Icons.Outlined.Security),
   )
@@ -145,7 +149,7 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
                     contentDescription = tab.label,
                   )
                 },
-                label = { Text(tab.label, maxLines = 1) },
+                label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = 10.sp) },
                 modifier = Modifier.testTag("nav_${tab.route}"),
               )
             }
@@ -173,7 +177,7 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
                     contentDescription = tab.label,
                   )
                 },
-                label = { Text(tab.label, maxLines = 1) },
+                label = { Text(tab.label, maxLines = 1, softWrap = false) },
                 modifier = Modifier.testTag("nav_${tab.route}"),
               )
             }
@@ -224,6 +228,21 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
               onSelectPreset = viewModel::selectStabilizationPreset,
               onUpdateStabilization = viewModel::updateStabilization,
               onUpdateMapping = viewModel::updateMapping,
+            )
+          }
+
+          composable(ROUTE_EXTERNAL) {
+            ExternalControlScreen(
+              uiState = uiState,
+              onStartServer = viewModel::startNetworkServer,
+              onStopServer = viewModel::stopNetworkServer,
+              onUpdateConfig = viewModel::updateNetworkConfig,
+              onRegenerateToken = viewModel::regenerateAuthToken,
+              onDisconnectClient = viewModel::disconnectNetworkClient,
+              onDisconnectAllClients = viewModel::disconnectAllNetworkClients,
+              onActivateExternalSource = viewModel::activateExternalInputSource,
+              onStartCursor = viewModel::startCursor,
+              onEnableWatchdog = viewModel::setWatchdogTimeout,
             )
           }
 

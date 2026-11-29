@@ -76,6 +76,7 @@ jobs:
             ./gradlew :app:assembleRelease --no-daemon
             echo "RELEASE_APK_BUILT=true" >> "$GITHUB_ENV"
           else
+            unset KEYSTORE_PATH STORE_PASSWORD KEY_PASSWORD
             echo "No release keystore secret configured; running release Kotlin compilation check."
             ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace --info
           fi

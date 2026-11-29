@@ -5,11 +5,13 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.util.DisplayMetrics
+import android.view.Display
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -29,6 +31,7 @@ class FloatingCursorOverlayController(
   private val onEmergencyStop: () -> Unit,
 ) {
   private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+  private val displayManager = context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
   private val mainHandler = Handler(Looper.getMainLooper())
 
   private var cursorView: FloatingCursorOverlayView? = null
@@ -43,17 +46,15 @@ class FloatingCursorOverlayController(
 
   fun getScreenBounds(): ScreenBounds {
     val densityDpi = context.resources.displayMetrics.densityDpi
+    val rotation = displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.rotation ?: 0
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       val bounds = windowManager.currentWindowMetrics.bounds
-      val rotation = context.display?.rotation ?: 0
       return ScreenBounds(bounds.width(), bounds.height(), densityDpi, rotation)
     }
     @Suppress("DEPRECATION")
     val metrics = DisplayMetrics()
     @Suppress("DEPRECATION")
     windowManager.defaultDisplay?.getRealMetrics(metrics)
-    @Suppress("DEPRECATION")
-    val rotation = windowManager.defaultDisplay?.rotation ?: 0
     return ScreenBounds(
       widthPx = metrics.widthPixels.coerceAtLeast(1),
       heightPx = metrics.heightPixels.coerceAtLeast(1),

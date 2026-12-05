@@ -271,15 +271,27 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Open Interactive Trackpad & Action Tester")
           }
+        }
+      }
 
-          Spacer(modifier = Modifier.height(8.dp))
+      // Camera Hand Tracking Quick Card
+      item {
+        TelemetryCard {
+          SectionHeader(
+            title = "Camera Hand Tracking (Phases 3–4)",
+            subtitle =
+              if (uiState.cameraState.isCameraRunning)
+                "Active at ${uiState.cameraState.lastDetection.activeFps.toInt()} fps • ${uiState.cameraState.activeGestureLabel}"
+              else "Floating resizable camera window with on-device pinch, drag & pause gestures",
+          )
+          Spacer(modifier = Modifier.height(10.dp))
           OutlinedButton(
             onClick = onOpenCamera,
             modifier = Modifier.fillMaxWidth().height(48.dp).testTag("dashboard_open_camera_button"),
           ) {
             Icon(Icons.Filled.Videocam, contentDescription = null, tint = ElectricCyan)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Open Camera Hand Tracking (Phases 3–4)")
+            Text("Open Camera Hand Tracking")
           }
         }
       }

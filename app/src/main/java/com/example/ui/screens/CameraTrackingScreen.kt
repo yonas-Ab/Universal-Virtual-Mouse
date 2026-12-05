@@ -235,13 +235,22 @@ fun CameraTrackingScreen(
               modifier = Modifier.weight(1f),
             )
           }
+        }
+      }
 
+      // Skin Calibration Card
+      item {
+        TelemetryCard {
+          SectionHeader(
+            title = "Lighting & Skin Calibration",
+            subtitle = "Cb=${config.skinCbCenter}, Cr=${config.skinCrCenter} (±${config.skinTolerance})",
+          )
           Spacer(modifier = Modifier.height(10.dp))
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(
               onClick = onCalibrateHand,
               enabled = camState.isCameraRunning,
-              modifier = Modifier.weight(1f).height(46.dp).testTag("camera_calibrate_button"),
+              modifier = Modifier.weight(1f).height(48.dp).testTag("camera_calibrate_button"),
             ) {
               Icon(Icons.Filled.CenterFocusStrong, contentDescription = null, modifier = Modifier.size(18.dp))
               Spacer(modifier = Modifier.width(6.dp))
@@ -249,15 +258,16 @@ fun CameraTrackingScreen(
             }
             TextButton(
               onClick = onResetSkinDefaults,
-              modifier = Modifier.height(46.dp),
+              modifier = Modifier.height(48.dp),
             ) {
               Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
               Spacer(modifier = Modifier.width(4.dp))
               Text("Reset Skin")
             }
           }
+          Spacer(modifier = Modifier.height(6.dp))
           Text(
-            text = "Skin profile: Cb=${config.skinCbCenter}, Cr=${config.skinCrCenter} (±${config.skinTolerance}). Tap Calibrate Hand while holding your palm inside the amber center box to adapt to room lighting.",
+            text = "Hold your palm inside the amber center box and tap Calibrate Hand to adapt to room lighting.",
             style = MaterialTheme.typography.bodySmall,
             color = TextSecondary,
           )

@@ -66,15 +66,18 @@ fun PermissionsDiagnosticsScreen(
       contentPadding = PaddingValues(16.dp),
       verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-      // Required Permissions
+      // Required Permissions Header
       item {
         TelemetryCard {
           SectionHeader(
             title = "Permissions & System Access",
             subtitle = "Transparent explanations — Virtual Mouse never bypasses Android security boundaries",
           )
-          Spacer(modifier = Modifier.height(12.dp))
+        }
+      }
 
+      item {
+        TelemetryCard {
           PermissionRow(
             title = "1. Display Over Other Apps",
             explanation = "Required to render the floating cursor and emergency stop pill above active apps.",
@@ -90,9 +93,11 @@ fun PermissionsDiagnosticsScreen(
               context.startActivity(intent)
             },
           )
+        }
+      }
 
-          Spacer(modifier = Modifier.height(10.dp))
-
+      item {
+        TelemetryCard {
           PermissionRow(
             title = "2. Accessibility Service",
             explanation = "Required to dispatch tap, double-tap, long-press, drag, scroll, Back, Home, and Recents gestures. Never reads passwords or scrapes app text.\n\nTip for Android 13+ APK installs: if the toggle is greyed out as 'Restricted setting', tap 'Open App Info' below → ⋮ (top right) → 'Allow restricted settings'.",
@@ -113,9 +118,11 @@ fun PermissionsDiagnosticsScreen(
               context.startActivity(intent)
             },
           )
+        }
+      }
 
-          Spacer(modifier = Modifier.height(10.dp))
-
+      item {
+        TelemetryCard {
           PermissionRow(
             title = "3. Notifications (Android 13+)",
             explanation = "Displays ongoing cursor status with one-tap Pause and Emergency Stop actions in the shade.",
@@ -134,9 +141,11 @@ fun PermissionsDiagnosticsScreen(
               }
             },
           )
+        }
+      }
 
-          Spacer(modifier = Modifier.height(10.dp))
-
+      item {
+        TelemetryCard {
           PermissionRow(
             title = "4. Camera (On-Device Hand Tracking)",
             explanation = "Optional permission for CameraX hand tracking. Processed purely in memory on-device — never recorded or uploaded.",

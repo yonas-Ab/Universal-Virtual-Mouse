@@ -74,7 +74,19 @@ class ExampleRobolectricTest {
     composeTestRule.waitForIdle()
     composeTestRule
       .onNodeWithTag("permissions_lazy_column")
-      .performScrollToNode(hasTestTag("perm_overlay_button"))
-    composeTestRule.onNodeWithTag("perm_overlay_button").assertIsDisplayed()
+      .performScrollToNode(hasTestTag("perm_camera_button"))
+    composeTestRule.onNodeWithTag("perm_camera_button").assertIsDisplayed()
+
+    composeTestRule.onNodeWithTag("nav_$ROUTE_DASHBOARD").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("dashboard_lazy_column")
+      .performScrollToNode(hasTestTag("dashboard_open_camera_button"))
+    composeTestRule.onNodeWithTag("dashboard_open_camera_button").performClick()
+    composeTestRule.waitForIdle()
+    composeTestRule
+      .onNodeWithTag("camera_lazy_column")
+      .performScrollToNode(hasTestTag("camera_toggle_button"))
+    composeTestRule.onNodeWithTag("camera_toggle_button").assertIsDisplayed()
   }
 }

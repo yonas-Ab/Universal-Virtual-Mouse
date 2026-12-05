@@ -63,6 +63,7 @@ fun ProfilesAndInputsScreen(
   onDeleteCustomProfile: (String) -> Unit,
   onExportSettings: (Uri) -> Unit,
   onImportSettings: (Uri) -> Unit,
+  onOpenCamera: () -> Unit = {},
   modifier: Modifier = Modifier,
 ) {
   var showCreateDialog by remember { mutableStateOf(false) }
@@ -132,6 +133,11 @@ fun ProfilesAndInputsScreen(
                   if (source.isImplemented && !isActive) {
                     OutlinedButton(onClick = { onSelectInputSource(source.id) }) {
                       Text("Activate")
+                    }
+                  }
+                  if (source.id == com.example.core.camera.HandTrackingAdapter.ID) {
+                    OutlinedButton(onClick = onOpenCamera) {
+                      Text("Camera UI")
                     }
                   }
                 }

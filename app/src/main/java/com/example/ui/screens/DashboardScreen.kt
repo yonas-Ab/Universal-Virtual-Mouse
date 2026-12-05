@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,6 +71,7 @@ fun DashboardScreen(
   onEmergencyStop: () -> Unit,
   onSelectProfile: (com.example.core.model.CursorProfile) -> Unit,
   onOpenCalibration: () -> Unit,
+  onOpenCamera: () -> Unit,
   onOpenPermissions: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -153,6 +155,12 @@ fun DashboardScreen(
                 StatusPill(
                   label = "API :${uiState.networkState.httpWsPort} (${uiState.networkState.activeClients.size})",
                   color = ElectricCyan,
+                )
+              }
+              if (uiState.cameraState.isCameraRunning) {
+                StatusPill(
+                  label = "CAM ${uiState.cameraState.lastDetection.activeFps.toInt()}fps",
+                  color = EmeraldActive,
                 )
               }
             }
@@ -263,6 +271,16 @@ fun DashboardScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Open Interactive Trackpad & Action Tester")
           }
+
+          Spacer(modifier = Modifier.height(8.dp))
+          OutlinedButton(
+            onClick = onOpenCamera,
+            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("dashboard_open_camera_button"),
+          ) {
+            Icon(Icons.Filled.Videocam, contentDescription = null, tint = ElectricCyan)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Open Camera Hand Tracking (Phases 3–4)")
+          }
         }
       }
 
@@ -343,7 +361,7 @@ fun DashboardScreen(
           Spacer(modifier = Modifier.height(10.dp))
           PhaseRow("Phase 1: Core Virtual Cursor, Accessibility, Profiles & Stabilization", true)
           PhaseRow("Phase 2: Local HTTP / WebSocket / UDP External Control API", true)
-          PhaseRow("Phases 3–4: CameraX Floating Window & Hand-Tracking Model", false)
+          PhaseRow("Phases 3–4: CameraX Floating Window & Hand-Tracking Model", true)
           PhaseRow("Phases 5–7: SAF Model Manager, Checksums & T606 Benchmarking", false)
         }
       }

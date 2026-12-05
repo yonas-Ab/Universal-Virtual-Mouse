@@ -6,6 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.VirtualMouseApp
 import com.example.core.accessibility.AccessibilityBridge
+import com.example.core.camera.CameraTrackingState
+import com.example.core.camera.HandTrackingAdapter
+import com.example.core.camera.HandTrackingConfig
 import com.example.core.model.CoordinateMappingConfig
 import com.example.core.model.CursorAppearanceConfig
 import com.example.core.model.CursorEngineState
@@ -38,6 +41,7 @@ data class MainUiState(
   val inputSources: List<InputSourceStatus> = emptyList(),
   val activeInputSourceId: String = "trackpad_local",
   val networkState: NetworkServerState = NetworkServerState(),
+  val cameraState: CameraTrackingState = CameraTrackingState(),
   val statusBannerMessage: String? = null,
 )
 
@@ -47,6 +51,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
   private val cursorEngine = container.cursorEngine
   private val inputManager = container.inputManager
   private val trackpad = container.trackpadAdapter
+  private val handAdapter = container.handTrackingAdapter
   private val diagnosticsMonitor = container.diagnosticsMonitor
   private val embeddedServer = container.embeddedControlServer
 
@@ -71,8 +76,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
   val uiState: StateFlow<MainUiState> =
-    combine(coreFlow, embeddedServer.state) { base, netState ->
-      base.copy(networkState = netState)
+    combine(coreFlow, embeddedServer.state, handAdapter.cameraState) { base, netState, camState ->
+      base.copy(networkState = netState, cameraState = camState)
     }.stateIn(
       scope = viewModelScope,
       started = SharingStarted.WhileSubscribed(5_000L),
@@ -250,6 +255,57 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val autoStart = uiState.value.diagnostics.engineState == CursorEngineState.ACTIVE
     inputManager.selectAdapter(ExternalNetworkAdapter.ID, autoStart = autoStart)
     bannerFlow.value = "Active input switched to External Network Control"
+  }
+
+  // Phases 3-4: CameraX Floating Window & Hand Tracking management
+  fun startCameraHandTracking() {
+    inputManager.selectAdapter(HandTrackingAdapter.ID, autoStart = false)
+    val cursorReady =
+      if (uiState.value.diagnostics.engineState == CursorEngineState.STOPPED) {
+        cursorEngine.start()
+      } else {
+        true
+      }
+    if (!cursorReady) {
+      bannerFlow.value = "Grant 'Display over other apps' permission to show the cursor and floating camera."
+      refreshDiagnostics()
+      return
+    }
+    val started = handAdapter.startCameraServiceIfPermitted()
+    if (!started) {
+      bannerFlow.value = handAdapter.cameraState.value.lastError ?: "Grant Camera permission to start tracking"
+    } else {
+      bannerFlow.value = "Floating hand-tracking camera started"
+    }
+    refreshDiagnostics()
+  }
+
+  fun stopCameraHandTracking() {
+    handAdapter.stopCameraService()
+    bannerFlow.value = "Camera hand tracking stopped"
+    refreshDiagnostics()
+  }
+
+  fun activateHandTrackingSource() {
+    val autoStart = uiState.value.diagnostics.engineState == CursorEngineState.ACTIVE
+    inputManager.selectAdapter(HandTrackingAdapter.ID, autoStart = autoStart)
+    bannerFlow.value = "Active input switched to Hand Tracking (CameraX)"
+  }
+
+  fun updateHandTrackingConfig(transform: (HandTrackingConfig) -> HandTrackingConfig) {
+    container.updateHandTrackingConfig(transform)
+  }
+
+  fun calibrateHandSkinTone() {
+    handAdapter.requestCalibration()
+    bannerFlow.value = "Hold your open hand in the center box for calibration..."
+  }
+
+  fun resetHandSkinBaseline() {
+    container.updateHandTrackingConfig {
+      it.copy(skinCbCenter = 104, skinCrCenter = 154, skinTolerance = 26)
+    }
+    bannerFlow.value = "Reset skin tone calibration to defaults"
   }
 
   fun exportSettingsToUri(uri: Uri) {

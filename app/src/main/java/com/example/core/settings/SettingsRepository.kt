@@ -8,6 +8,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.core.camera.CameraLensFacing
+import com.example.core.camera.CameraResolutionPreset
+import com.example.core.camera.HandGestureAction
+import com.example.core.camera.HandTrackingConfig
 import com.example.core.model.CoordinateMappingConfig
 import com.example.core.model.CursorAppearanceConfig
 import com.example.core.model.CursorProfile
@@ -33,6 +37,7 @@ data class PersistedSettings(
   val lowMemoryMode: Boolean = false,
   val watchdogTimeoutMs: Long = 0L,
   val networkConfig: NetworkServerConfig = NetworkServerConfig(),
+  val handTrackingConfig: HandTrackingConfig = HandTrackingConfig(),
 )
 
 class SettingsRepository(private val context: Context) {
@@ -46,6 +51,7 @@ class SettingsRepository(private val context: Context) {
     val LOW_MEMORY_MODE = booleanPreferencesKey("low_memory_mode")
     val WATCHDOG_TIMEOUT_MS = longPreferencesKey("watchdog_timeout_ms")
     val NETWORK_CONFIG_JSON = stringPreferencesKey("network_config_json")
+    val HAND_TRACKING_JSON = stringPreferencesKey("hand_tracking_json")
   }
 
   val settingsFlow: Flow<PersistedSettings> =
@@ -55,6 +61,7 @@ class SettingsRepository(private val context: Context) {
       val mapping = prefs[Keys.MAPPING_JSON]?.let(::decodeMapping) ?: CoordinateMappingConfig()
       val customProfiles = prefs[Keys.CUSTOM_PROFILES_JSON]?.let(::decodeProfiles) ?: emptyList()
       val netConfig = prefs[Keys.NETWORK_CONFIG_JSON]?.let(::decodeNetworkConfig) ?: NetworkServerConfig()
+      val handConfig = prefs[Keys.HAND_TRACKING_JSON]?.let(::decodeHandTrackingConfig) ?: HandTrackingConfig()
       PersistedSettings(
         appearance = appearance,
         stabilization = stabilization,
@@ -64,6 +71,7 @@ class SettingsRepository(private val context: Context) {
         lowMemoryMode = prefs[Keys.LOW_MEMORY_MODE] ?: false,
         watchdogTimeoutMs = prefs[Keys.WATCHDOG_TIMEOUT_MS] ?: 0L,
         networkConfig = netConfig,
+        handTrackingConfig = handConfig,
       )
     }
 
@@ -90,6 +98,12 @@ class SettingsRepository(private val context: Context) {
       prefs[Keys.NETWORK_CONFIG_JSON] = encodeNetworkConfig(existing.copy(authToken = newToken)).toString()
     }
     return newToken
+  }
+
+  suspend fun saveHandTrackingConfig(config: HandTrackingConfig) {
+    context.virtualMouseDataStore.edit { prefs ->
+      prefs[Keys.HAND_TRACKING_JSON] = encodeHandTrackingConfig(config).toString()
+    }
   }
 
   suspend fun saveAppearance(config: CursorAppearanceConfig) {
@@ -171,6 +185,7 @@ class SettingsRepository(private val context: Context) {
     root.put("appearance", encodeAppearance(settings.appearance))
     root.put("stabilization", encodeStabilization(settings.stabilization))
     root.put("mapping", encodeMapping(settings.mapping))
+    root.put("handTracking", encodeHandTrackingConfig(settings.handTrackingConfig))
     root.put("customProfiles", encodeProfiles(settings.profiles.filterNot { it.isBuiltIn }))
     return root.toString(2)
   }
@@ -182,6 +197,7 @@ class SettingsRepository(private val context: Context) {
         root.optJSONObject("appearance")?.let { prefs[Keys.APPEARANCE_JSON] = it.toString() }
         root.optJSONObject("stabilization")?.let { prefs[Keys.STABILIZATION_JSON] = it.toString() }
         root.optJSONObject("mapping")?.let { prefs[Keys.MAPPING_JSON] = it.toString() }
+        root.optJSONObject("handTracking")?.let { prefs[Keys.HAND_TRACKING_JSON] = it.toString() }
         root.optJSONArray("customProfiles")?.let { prefs[Keys.CUSTOM_PROFILES_JSON] = it.toString() }
         if (root.has("activeProfileId")) {
           prefs[Keys.ACTIVE_PROFILE_ID] = root.getString("activeProfileId")
@@ -322,6 +338,64 @@ class SettingsRepository(private val context: Context) {
         autoStartWithEngine = o.optBoolean("autoStartWithEngine", false),
       )
     }.getOrDefault(NetworkServerConfig())
+
+  private fun encodeHandTrackingConfig(h: HandTrackingConfig): JSONObject =
+    JSONObject().apply {
+      put("lensFacing", h.lensFacing.name)
+      put("resolutionPreset", h.resolutionPreset.name)
+      put("targetFps", h.targetFps)
+      put("mirrorX", h.mirrorX)
+      put("mirrorY", h.mirrorY)
+      put("showFloatingPreview", h.showFloatingPreview)
+      put("startMinimized", h.startMinimized)
+      put("previewWidthDp", h.previewWidthDp)
+      put("previewOpacity", h.previewOpacity.toDouble())
+      put("roiMarginFraction", h.roiMarginFraction.toDouble())
+      put("skinCbCenter", h.skinCbCenter)
+      put("skinCrCenter", h.skinCrCenter)
+      put("skinTolerance", h.skinTolerance)
+      put("minAreaFraction", h.minAreaFraction.toDouble())
+      put("pinchSensitivity", h.pinchSensitivity.toDouble())
+      put("pinchClickAction", h.pinchClickAction.name)
+      put("pinchHoldAction", h.pinchHoldAction.name)
+      put("fistHoldAction", h.fistHoldAction.name)
+      put("edgeScrollEnabled", h.edgeScrollEnabled)
+    }
+
+  private fun decodeHandTrackingConfig(raw: String): HandTrackingConfig =
+    runCatching {
+      val o = JSONObject(raw)
+      HandTrackingConfig(
+        lensFacing = runCatching { CameraLensFacing.valueOf(o.optString("lensFacing", "FRONT")) }
+          .getOrDefault(CameraLensFacing.FRONT),
+        resolutionPreset = runCatching {
+          CameraResolutionPreset.valueOf(o.optString("resolutionPreset", "LOW_POWER"))
+        }.getOrDefault(CameraResolutionPreset.LOW_POWER),
+        targetFps = o.optInt("targetFps", 20).coerceIn(8, 30),
+        mirrorX = o.optBoolean("mirrorX", true),
+        mirrorY = o.optBoolean("mirrorY", false),
+        showFloatingPreview = o.optBoolean("showFloatingPreview", true),
+        startMinimized = o.optBoolean("startMinimized", false),
+        previewWidthDp = o.optInt("previewWidthDp", 156).coerceIn(112, 260),
+        previewOpacity = o.optDouble("previewOpacity", 0.92).toFloat().coerceIn(0.35f, 1.0f),
+        roiMarginFraction = o.optDouble("roiMarginFraction", 0.14).toFloat().coerceIn(0f, 0.35f),
+        skinCbCenter = o.optInt("skinCbCenter", 104).coerceIn(40, 210),
+        skinCrCenter = o.optInt("skinCrCenter", 154).coerceIn(40, 210),
+        skinTolerance = o.optInt("skinTolerance", 26).coerceIn(10, 55),
+        minAreaFraction = o.optDouble("minAreaFraction", 0.015).toFloat().coerceIn(0.005f, 0.15f),
+        pinchSensitivity = o.optDouble("pinchSensitivity", 0.58).toFloat().coerceIn(0.25f, 0.85f),
+        pinchClickAction = runCatching {
+          HandGestureAction.valueOf(o.optString("pinchClickAction", "CLICK"))
+        }.getOrDefault(HandGestureAction.CLICK),
+        pinchHoldAction = runCatching {
+          HandGestureAction.valueOf(o.optString("pinchHoldAction", "DRAG_HOLD"))
+        }.getOrDefault(HandGestureAction.DRAG_HOLD),
+        fistHoldAction = runCatching {
+          HandGestureAction.valueOf(o.optString("fistHoldAction", "PAUSE_RESUME"))
+        }.getOrDefault(HandGestureAction.PAUSE_RESUME),
+        edgeScrollEnabled = o.optBoolean("edgeScrollEnabled", true),
+      )
+    }.getOrDefault(HandTrackingConfig())
 
   private fun generateSecureToken(): String {
     val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"

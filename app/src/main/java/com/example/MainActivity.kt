@@ -15,12 +15,14 @@ import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Mouse
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Hub
 import androidx.compose.material.icons.outlined.Mouse
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material.icons.outlined.ViewModule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -51,6 +53,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ui.MainViewModel
 import com.example.ui.screens.CalibrationScreen
+import com.example.ui.screens.CameraTrackingScreen
 import com.example.ui.screens.CursorConfigScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.ExternalControlScreen
@@ -63,6 +66,7 @@ import com.example.ui.theme.VirtualMouseTheme
 const val ROUTE_DASHBOARD = "dashboard"
 const val ROUTE_CURSOR = "cursor"
 const val ROUTE_CALIBRATION = "calibration"
+const val ROUTE_CAMERA = "camera"
 const val ROUTE_EXTERNAL = "external"
 const val ROUTE_PROFILES = "profiles"
 const val ROUTE_PERMISSIONS = "permissions"
@@ -74,11 +78,22 @@ private data class NavTab(
   val unselectedIcon: ImageVector,
 )
 
-private val PrimaryTabs =
+private val CompactTabs =
   listOf(
     NavTab(ROUTE_DASHBOARD, "Home", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
     NavTab(ROUTE_CURSOR, "Cursor", Icons.Filled.Mouse, Icons.Outlined.Mouse),
     NavTab(ROUTE_CALIBRATION, "Calibrate", Icons.Filled.Tune, Icons.Outlined.Tune),
+    NavTab(ROUTE_EXTERNAL, "API", Icons.Filled.Hub, Icons.Outlined.Hub),
+    NavTab(ROUTE_PROFILES, "Profiles", Icons.Filled.ViewModule, Icons.Outlined.ViewModule),
+    NavTab(ROUTE_PERMISSIONS, "System", Icons.Filled.Security, Icons.Outlined.Security),
+  )
+
+private val RailTabs =
+  listOf(
+    NavTab(ROUTE_DASHBOARD, "Home", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
+    NavTab(ROUTE_CURSOR, "Cursor", Icons.Filled.Mouse, Icons.Outlined.Mouse),
+    NavTab(ROUTE_CALIBRATION, "Calibrate", Icons.Filled.Tune, Icons.Outlined.Tune),
+    NavTab(ROUTE_CAMERA, "Camera", Icons.Filled.Videocam, Icons.Outlined.Videocam),
     NavTab(ROUTE_EXTERNAL, "API", Icons.Filled.Hub, Icons.Outlined.Hub),
     NavTab(ROUTE_PROFILES, "Profiles", Icons.Filled.ViewModule, Icons.Outlined.ViewModule),
     NavTab(ROUTE_PERMISSIONS, "System", Icons.Filled.Security, Icons.Outlined.Security),
@@ -132,7 +147,7 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
       bottomBar = {
         if (!useNavRail) {
           NavigationBar(containerColor = SlateSurface) {
-            PrimaryTabs.forEach { tab ->
+            CompactTabs.forEach { tab ->
               val selected = currentRoute == tab.route
               NavigationBarItem(
                 selected = selected,
@@ -160,7 +175,7 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
       Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
         if (useNavRail) {
           NavigationRail(containerColor = SlateSurface) {
-            PrimaryTabs.forEach { tab ->
+            RailTabs.forEach { tab ->
               val selected = currentRoute == tab.route
               NavigationRailItem(
                 selected = selected,
@@ -200,6 +215,9 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
               onOpenCalibration = {
                 navController.navigate(ROUTE_CALIBRATION) { launchSingleTop = true }
               },
+              onOpenCamera = {
+                navController.navigate(ROUTE_CAMERA) { launchSingleTop = true }
+              },
               onOpenPermissions = {
                 navController.navigate(ROUTE_PERMISSIONS) { launchSingleTop = true }
               },
@@ -231,6 +249,19 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
             )
           }
 
+          composable(ROUTE_CAMERA) {
+            CameraTrackingScreen(
+              uiState = uiState,
+              onStartCamera = viewModel::startCameraHandTracking,
+              onStopCamera = viewModel::stopCameraHandTracking,
+              onUpdateConfig = viewModel::updateHandTrackingConfig,
+              onCalibrateHand = viewModel::calibrateHandSkinTone,
+              onResetSkinDefaults = viewModel::resetHandSkinBaseline,
+              onActivateSource = viewModel::activateHandTrackingSource,
+              onRefreshDiagnostics = viewModel::refreshDiagnostics,
+            )
+          }
+
           composable(ROUTE_EXTERNAL) {
             ExternalControlScreen(
               uiState = uiState,
@@ -256,6 +287,9 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
               onDeleteCustomProfile = viewModel::deleteCustomProfile,
               onExportSettings = viewModel::exportSettingsToUri,
               onImportSettings = viewModel::importSettingsFromUri,
+              onOpenCamera = {
+                navController.navigate(ROUTE_CAMERA) { launchSingleTop = true }
+              },
             )
           }
 

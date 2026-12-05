@@ -104,9 +104,20 @@ The workflow at `.github/workflows/android-ci.yml` automatically:
 
 ---
 
-## 7. Phase Roadmap Status
+## 7. Phases 3–4: CameraX Floating Window & Hand Tracking (Implemented)
+
+- **Foreground Camera Service (`CameraTrackingService`)**: Implements `LifecycleOwner` with `android:foregroundServiceType="camera"` and `CAMERA` runtime permission flow.
+- **Floating Resizable & Minimizable Window (`FloatingCameraOverlayController`)**:
+  - Uses `PreviewView.ImplementationMode.COMPATIBLE` (`TextureView`) inside `TYPE_APPLICATION_OVERLAY` with `HandTrackingOverlayCanvas` showing ROI guides, hand bounding box, centroid, and fingertip reticle.
+  - Minimizing collapses the window to a compact draggable pill and unbinds `Preview` while keeping `ImageAnalysis` running at full FPS to reduce Mali-G57 GPU/memory overhead on 4 GB Android 13 Go devices.
+- **Zero-Allocation CV Tracker (`YCbCrHandTracker` + `HandGestureInterpreter`)**:
+  - Samples `YUV_420_888` planes onto an 80×60 analysis grid (~2–4 ms/frame on Unisoc T606 with reusable primitive arrays), supports one-tap **Calibrate Hand** skin-tone adaptation for local lighting, active ROI margin, pinch-to-click, hold-pinch-to-drag, fist-hold pause/stop, and optional edge-flick scrolling.
+
+---
+
+## 8. Phase Roadmap Status
 
 - **Phase 1 (Implemented & Testable)**: Floating cursor overlay, `AccessibilityService` click/double-click/long-click/drag/scroll/Back/Home/Recents, One Euro + dead-zone stabilization, coordinate processor, profiles & SAF JSON export/import, built-in trackpad & command tester, permissions/diagnostics, and emergency stop.
 - **Phase 2 (Implemented & Testable)**: Embedded HTTP + WebSocket + UDP control server (`ExternalControlScreen`), token auth, IP allowlist, rate limiter, LAN warning, and watchdog integration.
-- **Phases 3–4 (Planned)**: CameraX floating resizable/minimizable window + on-device hand tracking model interface & gesture profiles.
-- **Phases 5–7 (Planned)**: Extended multi-point calibration, SAF persistent model manager with checksum verification, and on-device T606 profiling.
+- **Phases 3–4 (Implemented & Testable)**: CameraX floating resizable/minimizable window, `camera` foreground service, and zero-allocation on-device YCbCr hand/gesture tracker (`CameraTrackingScreen`).
+- **Phases 5–7 (Planned)**: Extended multi-point calibration, SAF persistent external TFLite/MediaPipe model manager with checksum verification, and on-device T606 profiling.

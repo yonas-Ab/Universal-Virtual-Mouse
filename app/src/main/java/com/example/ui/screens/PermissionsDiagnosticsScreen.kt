@@ -54,6 +54,11 @@ fun PermissionsDiagnosticsScreen(
       contract = ActivityResultContracts.RequestPermission(),
       onResult = { onRefreshDiagnostics() },
     )
+  val cameraLauncher =
+    rememberLauncherForActivityResult(
+      contract = ActivityResultContracts.RequestPermission(),
+      onResult = { onRefreshDiagnostics() },
+    )
 
   Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
     LazyColumn(
@@ -129,6 +134,28 @@ fun PermissionsDiagnosticsScreen(
               }
             },
           )
+
+          Spacer(modifier = Modifier.height(10.dp))
+
+          PermissionRow(
+            title = "4. Camera (On-Device Hand Tracking)",
+            explanation = "Optional permission for CameraX hand tracking. Processed purely in memory on-device — never recorded or uploaded.",
+            granted = diag.cameraPermitted,
+            buttonLabel = if (diag.cameraPermitted) "Granted" else "Allow Camera",
+            testTag = "perm_camera_button",
+            onClick = {
+              if (!diag.cameraPermitted) {
+                cameraLauncher.launch(Manifest.permission.CAMERA)
+              } else {
+                val intent =
+                  Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}"),
+                  )
+                context.startActivity(intent)
+              }
+            },
+          )
         }
       }
 
@@ -178,7 +205,7 @@ fun PermissionsDiagnosticsScreen(
           DiagLine("Display Geometry", "${diag.screenWidthPx} × ${diag.screenHeightPx} px @ ${diag.screenDensityDpi} dpi")
           DiagLine("Cursor Position", "(${diag.cursorX.toInt()}, ${diag.cursorY.toInt()}) • Raw (${diag.rawInputX.toInt()}, ${diag.rawInputY.toInt()})")
           DiagLine("Pipeline Latency", "${diag.processingLatencyUs} µs • Input Rate: ${"%.1f".format(diag.inputHz)} Hz")
-          DiagLine("Dropped Commands", "${diag.droppedCommands} • FGS Running: ${diag.foregroundServiceRunning}")
+          DiagLine("Dropped Commands", "${diag.droppedCommands} • Cursor FGS: ${diag.foregroundServiceRunning} • Camera FGS: ${diag.cameraServiceRunning}")
           DiagLine("Last Gesture Result", "${diag.lastInteraction.actionName}: ${diag.lastInteraction.detail}")
 
           Spacer(modifier = Modifier.height(10.dp))

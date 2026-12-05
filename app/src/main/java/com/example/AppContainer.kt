@@ -2,6 +2,10 @@ package com.example
 
 import android.content.Context
 import com.example.core.accessibility.AccessibilityBridge
+import com.example.core.camera.CameraLensFacing
+import com.example.core.camera.HandTrackingAdapter
+import com.example.core.camera.HandTrackingConfig
+import com.example.core.camera.SkinCalibrationSample
 import com.example.core.cursor.CursorEngine
 import com.example.core.diagnostics.DiagnosticsMonitor
 import com.example.core.input.BuiltInTrackpadAdapter
@@ -24,8 +28,19 @@ class AppContainer(context: Context) {
   val inputManager = InputManager(scope)
   val trackpadAdapter = BuiltInTrackpadAdapter()
   val externalNetworkAdapter = ExternalNetworkAdapter()
+  val handTrackingAdapter = HandTrackingAdapter(appContext)
   val cursorEngine = CursorEngine(appContext, scope, inputManager)
-  val diagnosticsMonitor = DiagnosticsMonitor(appContext, cursorEngine, inputManager)
+  val diagnosticsMonitor =
+    DiagnosticsMonitor(
+      context = appContext,
+      cursorEngine = cursorEngine,
+      inputManager = inputManager,
+      isCameraRunningProvider = { handTrackingAdapter.cameraState.value.isCameraRunning },
+    )
+
+  @Volatile
+  var latestHandTrackingConfig: HandTrackingConfig = HandTrackingConfig()
+    private set
 
   val embeddedControlServer =
     EmbeddedControlServer(
@@ -55,6 +70,7 @@ class AppContainer(context: Context) {
   init {
     inputManager.registerAdapter(trackpadAdapter)
     inputManager.registerAdapter(externalNetworkAdapter)
+    inputManager.registerAdapter(handTrackingAdapter)
 
     scope.launch {
       settingsRepository.ensureAuthTokenInitialized()
@@ -63,11 +79,52 @@ class AppContainer(context: Context) {
         cursorEngine.updateStabilization(settings.stabilization)
         cursorEngine.updateMapping(settings.mapping)
         embeddedControlServer.updateConfig(settings.networkConfig)
+
+        val handChanged = latestHandTrackingConfig != settings.handTrackingConfig
+        latestHandTrackingConfig = settings.handTrackingConfig
+        if (handChanged) {
+          handTrackingAdapter.notifyConfigUpdated()
+        }
+
         inputManager.configureWatchdog(settings.watchdogTimeoutMs) {
           AccessibilityBridge.cancelActiveDrag()
           cursorEngine.pause()
         }
       }
     }
+  }
+
+  fun updateHandTrackingConfig(transform: (HandTrackingConfig) -> HandTrackingConfig) {
+    val updated = transform(latestHandTrackingConfig)
+    latestHandTrackingConfig = updated
+    handTrackingAdapter.notifyConfigUpdated()
+    scope.launch {
+      settingsRepository.saveHandTrackingConfig(updated)
+    }
+  }
+
+  fun applySkinCalibrationSample(sample: SkinCalibrationSample) {
+    updateHandTrackingConfig {
+      it.copy(
+        skinCbCenter = sample.cbCenter.coerceIn(40, 210),
+        skinCrCenter = sample.crCenter.coerceIn(40, 210),
+      )
+    }
+  }
+
+  fun flipCameraLensFromOverlay() {
+    updateHandTrackingConfig { cfg ->
+      val nextLens =
+        if (cfg.lensFacing == CameraLensFacing.FRONT) CameraLensFacing.BACK
+        else CameraLensFacing.FRONT
+      cfg.copy(
+        lensFacing = nextLens,
+        mirrorX = nextLens == CameraLensFacing.FRONT,
+      )
+    }
+  }
+
+  fun updateCameraPreviewWidthDp(widthDp: Int) {
+    updateHandTrackingConfig { it.copy(previewWidthDp = widthDp.coerceIn(112, 260)) }
   }
 }

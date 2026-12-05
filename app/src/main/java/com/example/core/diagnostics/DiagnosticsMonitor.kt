@@ -17,6 +17,7 @@ class DiagnosticsMonitor(
   private val context: Context,
   private val cursorEngine: CursorEngine,
   private val inputManager: InputManager,
+  private val isCameraRunningProvider: () -> Boolean = { false },
 ) {
   private val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 
@@ -44,6 +45,10 @@ class DiagnosticsMonitor(
         true
       }
 
+    val cameraPermitted =
+      ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+        PackageManager.PERMISSION_GRANTED
+
     return DiagnosticsSnapshot(
       usedRamMb = usedMb,
       totalRamMb = totalMb,
@@ -62,7 +67,9 @@ class DiagnosticsMonitor(
       overlayPermitted = cursorEngine.overlayController.hasOverlayPermission(),
       accessibilityEnabled = AccessibilityBridge.isConnected.value,
       notificationPermitted = notificationPermitted,
+      cameraPermitted = cameraPermitted,
       foregroundServiceRunning = CursorForegroundService.isRunningFlow.value,
+      cameraServiceRunning = isCameraRunningProvider(),
       activeInputSourceId = activeSourceId,
       inputHz = activeSource?.updateHz ?: 0f,
       processingLatencyUs = telemetry.processingLatencyUs,

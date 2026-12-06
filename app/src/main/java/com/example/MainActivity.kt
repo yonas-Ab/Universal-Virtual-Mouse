@@ -24,6 +24,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -124,9 +125,14 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
   }
 
+  LaunchedEffect(currentRoute) {
+    snackbarHostState.currentSnackbarData?.dismiss()
+  }
+
   LaunchedEffect(uiState.statusBannerMessage) {
     val msg = uiState.statusBannerMessage ?: return@LaunchedEffect
-    snackbarHostState.showSnackbar(msg)
+    snackbarHostState.currentSnackbarData?.dismiss()
+    snackbarHostState.showSnackbar(msg, duration = SnackbarDuration.Short)
     viewModel.clearBanner()
   }
 
@@ -174,7 +180,7 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
         }
       },
       bottomBar = {
-        if (!useNavRail) {
+        if (!useNavRail && subTitle == null) {
           NavigationBar(containerColor = SlateSurface) {
             TopLevelTabs.forEach { tab ->
               val selected =

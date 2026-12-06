@@ -9,7 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ui.MainUiState
@@ -334,12 +332,8 @@ private fun SettingsNavCard(
   onClick: () -> Unit,
 ) {
   Card(
-    modifier =
-      Modifier
-        .fillMaxWidth()
-        .clip(RoundedCornerShape(16.dp))
-        .clickable(role = Role.Button, onClick = onClick)
-        .testTag(testTag),
+    onClick = onClick,
+    modifier = Modifier.fillMaxWidth().testTag(testTag),
     shape = RoundedCornerShape(16.dp),
     colors = CardDefaults.cardColors(containerColor = SlateSurface),
     border = BorderStroke(1.dp, SlateBorder),

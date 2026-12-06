@@ -145,7 +145,7 @@ fun CalibrationScreen(
             modifier =
               Modifier
                 .fillMaxWidth()
-                .height(210.dp)
+                .height(180.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(ObsidianBg)
                 .border(1.dp, SlateBorder, RoundedCornerShape(16.dp))

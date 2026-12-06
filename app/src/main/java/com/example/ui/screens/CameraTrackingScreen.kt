@@ -221,8 +221,12 @@ fun CameraTrackingScreen(
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = camState.lastError, style = MaterialTheme.typography.bodyMedium, color = AmberWarning)
           }
+        }
+      }
 
-          Spacer(modifier = Modifier.height(12.dp))
+      // Live Camera Metrics Card
+      item {
+        TelemetryCard {
           Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CamMetric(
               label = "FPS / LATENCY",

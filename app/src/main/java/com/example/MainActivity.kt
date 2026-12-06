@@ -10,21 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Mouse
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.ViewModule
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Mouse
-import androidx.compose.material.icons.outlined.Security
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material.icons.outlined.Videocam
-import androidx.compose.material.icons.outlined.ViewModule
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
@@ -33,6 +27,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -57,19 +52,19 @@ import com.example.ui.screens.CameraTrackingScreen
 import com.example.ui.screens.CursorConfigScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.ExternalControlScreen
-import com.example.ui.screens.PermissionsDiagnosticsScreen
 import com.example.ui.screens.ProfilesAndInputsScreen
+import com.example.ui.screens.SettingsScreen
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.SlateSurface
 import com.example.ui.theme.VirtualMouseTheme
 
 const val ROUTE_DASHBOARD = "dashboard"
+const val ROUTE_SETTINGS = "settings"
 const val ROUTE_CURSOR = "cursor"
 const val ROUTE_CALIBRATION = "calibration"
 const val ROUTE_CAMERA = "camera"
 const val ROUTE_EXTERNAL = "external"
 const val ROUTE_PROFILES = "profiles"
-const val ROUTE_PERMISSIONS = "permissions"
 
 private data class NavTab(
   val route: String,
@@ -78,26 +73,21 @@ private data class NavTab(
   val unselectedIcon: ImageVector,
 )
 
-private val CompactTabs =
+private val TopLevelTabs =
   listOf(
-    NavTab(ROUTE_DASHBOARD, "Home", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
-    NavTab(ROUTE_CURSOR, "Cursor", Icons.Filled.Mouse, Icons.Outlined.Mouse),
-    NavTab(ROUTE_CALIBRATION, "Calibrate", Icons.Filled.Tune, Icons.Outlined.Tune),
-    NavTab(ROUTE_EXTERNAL, "API", Icons.Filled.Hub, Icons.Outlined.Hub),
-    NavTab(ROUTE_PROFILES, "Profiles", Icons.Filled.ViewModule, Icons.Outlined.ViewModule),
-    NavTab(ROUTE_PERMISSIONS, "System", Icons.Filled.Security, Icons.Outlined.Security),
+    NavTab(ROUTE_DASHBOARD, "Mouse", Icons.Filled.Mouse, Icons.Outlined.Mouse),
+    NavTab(ROUTE_SETTINGS, "Settings", Icons.Filled.Settings, Icons.Outlined.Settings),
   )
 
-private val RailTabs =
-  listOf(
-    NavTab(ROUTE_DASHBOARD, "Home", Icons.Filled.Dashboard, Icons.Outlined.Dashboard),
-    NavTab(ROUTE_CURSOR, "Cursor", Icons.Filled.Mouse, Icons.Outlined.Mouse),
-    NavTab(ROUTE_CALIBRATION, "Calibrate", Icons.Filled.Tune, Icons.Outlined.Tune),
-    NavTab(ROUTE_CAMERA, "Camera", Icons.Filled.Videocam, Icons.Outlined.Videocam),
-    NavTab(ROUTE_EXTERNAL, "API", Icons.Filled.Hub, Icons.Outlined.Hub),
-    NavTab(ROUTE_PROFILES, "Profiles", Icons.Filled.ViewModule, Icons.Outlined.ViewModule),
-    NavTab(ROUTE_PERMISSIONS, "System", Icons.Filled.Security, Icons.Outlined.Security),
-  )
+private fun subRouteTitle(route: String): String? =
+  when (route) {
+    ROUTE_CAMERA -> "Hand-Controlled Mouse Settings"
+    ROUTE_EXTERNAL -> "API Mouse Settings"
+    ROUTE_CURSOR -> "Cursor Appearance & Mapping"
+    ROUTE_CALIBRATION -> "Trackpad & Stabilization"
+    ROUTE_PROFILES -> "Profiles & Config Backup"
+    else -> null
+  }
 
 class MainActivity : ComponentActivity() {
   private val viewModel: MainViewModel by viewModels()
@@ -113,6 +103,7 @@ class MainActivity : ComponentActivity() {
   }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VirtualMouseRoot(viewModel: MainViewModel) {
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -120,6 +111,7 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
   val backStackEntry by navController.currentBackStackEntryAsState()
   val currentRoute = backStackEntry?.destination?.route ?: ROUTE_DASHBOARD
   val snackbarHostState = remember { SnackbarHostState() }
+  val subTitle = subRouteTitle(currentRoute)
 
   val lifecycleOwner = LocalLifecycleOwner.current
   DisposableEffect(lifecycleOwner) {
@@ -138,33 +130,66 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
     viewModel.clearBanner()
   }
 
+  val navigateTopTab: (String) -> Unit = { route ->
+    if (route == ROUTE_SETTINGS) {
+      navController.navigate(ROUTE_SETTINGS) {
+        popUpTo(ROUTE_DASHBOARD) { inclusive = false }
+        launchSingleTop = true
+      }
+    } else {
+      navController.navigate(ROUTE_DASHBOARD) {
+        popUpTo(ROUTE_DASHBOARD) { inclusive = false }
+        launchSingleTop = true
+      }
+    }
+  }
+
   BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
     val useNavRail = maxWidth >= 600.dp
 
     Scaffold(
       containerColor = ObsidianBg,
       snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+      topBar = {
+        if (subTitle != null) {
+          TopAppBar(
+            title = { Text(subTitle, style = MaterialTheme.typography.titleMedium) },
+            navigationIcon = {
+              IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.testTag("settings_back_button"),
+              ) {
+                Icon(
+                  imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                  contentDescription = "Back to Settings",
+                )
+              }
+            },
+            colors =
+              TopAppBarDefaults.topAppBarColors(
+                containerColor = SlateSurface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+              ),
+          )
+        }
+      },
       bottomBar = {
         if (!useNavRail) {
           NavigationBar(containerColor = SlateSurface) {
-            CompactTabs.forEach { tab ->
-              val selected = currentRoute == tab.route
+            TopLevelTabs.forEach { tab ->
+              val selected =
+                if (tab.route == ROUTE_SETTINGS) currentRoute != ROUTE_DASHBOARD
+                else currentRoute == ROUTE_DASHBOARD
               NavigationBarItem(
                 selected = selected,
-                onClick = {
-                  navController.navigate(tab.route) {
-                    popUpTo(ROUTE_DASHBOARD) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                  }
-                },
+                onClick = { navigateTopTab(tab.route) },
                 icon = {
                   Icon(
                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                     contentDescription = tab.label,
                   )
                 },
-                label = { Text(tab.label, maxLines = 1, softWrap = false, fontSize = 10.sp) },
+                label = { Text(tab.label, maxLines = 1, softWrap = false) },
                 modifier = Modifier.testTag("nav_${tab.route}"),
               )
             }
@@ -175,17 +200,13 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
       Row(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
         if (useNavRail) {
           NavigationRail(containerColor = SlateSurface) {
-            RailTabs.forEach { tab ->
-              val selected = currentRoute == tab.route
+            TopLevelTabs.forEach { tab ->
+              val selected =
+                if (tab.route == ROUTE_SETTINGS) currentRoute != ROUTE_DASHBOARD
+                else currentRoute == ROUTE_DASHBOARD
               NavigationRailItem(
                 selected = selected,
-                onClick = {
-                  navController.navigate(tab.route) {
-                    popUpTo(ROUTE_DASHBOARD) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                  }
-                },
+                onClick = { navigateTopTab(tab.route) },
                 icon = {
                   Icon(
                     imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
@@ -207,19 +228,36 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
           composable(ROUTE_DASHBOARD) {
             DashboardScreen(
               uiState = uiState,
-              onStartCursor = viewModel::startCursor,
-              onStopCursor = viewModel::stopCursor,
+              onSelectMode = viewModel::selectControlMode,
+              onReportModeError = viewModel::reportModeError,
+              onDismissModeError = viewModel::clearModeError,
               onTogglePause = viewModel::togglePause,
               onEmergencyStop = viewModel::emergencyStop,
-              onSelectProfile = viewModel::applyProfile,
+              onOpenSettings = {
+                navController.navigate(ROUTE_SETTINGS) { launchSingleTop = true }
+              },
+            )
+          }
+
+          composable(ROUTE_SETTINGS) {
+            SettingsScreen(
+              uiState = uiState,
+              onSetLowMemoryMode = viewModel::setLowMemoryMode,
+              onRefreshDiagnostics = viewModel::refreshDiagnostics,
+              onOpenCameraSettings = {
+                navController.navigate(ROUTE_CAMERA) { launchSingleTop = true }
+              },
+              onOpenApiSettings = {
+                navController.navigate(ROUTE_EXTERNAL) { launchSingleTop = true }
+              },
+              onOpenCursorSettings = {
+                navController.navigate(ROUTE_CURSOR) { launchSingleTop = true }
+              },
               onOpenCalibration = {
                 navController.navigate(ROUTE_CALIBRATION) { launchSingleTop = true }
               },
-              onOpenCamera = {
-                navController.navigate(ROUTE_CAMERA) { launchSingleTop = true }
-              },
-              onOpenPermissions = {
-                navController.navigate(ROUTE_PERMISSIONS) { launchSingleTop = true }
+              onOpenProfiles = {
+                navController.navigate(ROUTE_PROFILES) { launchSingleTop = true }
               },
             )
           }
@@ -290,14 +328,6 @@ fun VirtualMouseRoot(viewModel: MainViewModel) {
               onOpenCamera = {
                 navController.navigate(ROUTE_CAMERA) { launchSingleTop = true }
               },
-            )
-          }
-
-          composable(ROUTE_PERMISSIONS) {
-            PermissionsDiagnosticsScreen(
-              uiState = uiState,
-              onSetLowMemoryMode = viewModel::setLowMemoryMode,
-              onRefreshDiagnostics = viewModel::refreshDiagnostics,
             )
           }
         }

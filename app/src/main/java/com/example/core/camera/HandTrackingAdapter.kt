@@ -105,11 +105,16 @@ class HandTrackingAdapter(
     }
   }
 
+  fun hasCameraPermission(): Boolean =
+    ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+      PackageManager.PERMISSION_GRANTED
+
+  fun clearError() {
+    _cameraState.update { it.copy(lastError = null) }
+  }
+
   fun startCameraServiceIfPermitted(): Boolean {
-    val hasCam =
-      ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-        PackageManager.PERMISSION_GRANTED
-    if (!hasCam) {
+    if (!hasCameraPermission()) {
       reportCameraError("Grant Camera permission before starting hand tracking.")
       return false
     }
